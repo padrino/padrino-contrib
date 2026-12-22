@@ -15,6 +15,13 @@ describe "BreadcrumbHelpers" do
       expect(breadcrumbs(breadcrumb)).to have_selector(:a, :content => "Foo link", :href => "/foo")
     end
 
+    it 'should escape every caption' do
+      breadcrumb.set_home "/", "<b>home</b>"
+      breadcrumb.add "foo", "/foo", "<script>foo</script>"
+      breadcrumb.add "bar", "/bar", "<img src=x>"
+      expect(breadcrumbs(breadcrumb).scan(/<(\w+)/).flatten.uniq).to eq %w[ul li a]
+    end
+
     it 'should support bootstrap' do
       breadcrumb.add "foo", "/foo", "foo link"
       expect(breadcrumbs(breadcrumb, true)).to have_selector(:span, :content => "/", :class => "divider")
