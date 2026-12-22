@@ -29,6 +29,17 @@ describe "BreadcrumbHelpers" do
       actual_html = breadcrumbs(breadcrumb, nil, nil, :id => "breadcrumbs-id", :class => "breadcrumbs-class")
       expect(actual_html).to have_selector(:ul, :class => "breadcrumbs-class breadcrumb", :id => "breadcrumbs-id")
     end
+
+    it 'should work without a top-level ::SafeBuffer constant' do
+      skip 'Padrino before 0.19 has only the top-level constant with ActiveSupport' unless Padrino.const_defined?(:SafeBuffer, false)
+      hide_const('::SafeBuffer')
+      breadcrumb.add "foo", "/foo", "Foo Link"
+      breadcrumb.add "bar", "/bar", "Bar Link"
+      actual_html = breadcrumbs(breadcrumb, true)
+      expect(actual_html).to have_selector(:a, :content => "Foo link", :href => "/foo")
+      expect(actual_html).to have_selector(:a, :content => "Bar link", :href => "/bar")
+      expect(actual_html).to have_selector(:span, :content => "/", :class => "divider")
+    end
   end
 
   describe "for #add method" do
