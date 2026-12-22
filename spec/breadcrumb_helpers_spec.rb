@@ -4,7 +4,7 @@ describe "BreadcrumbHelpers" do
   include Padrino::Helpers::OutputHelpers
   include Padrino::Helpers::TagHelpers
   include Padrino::Helpers::AssetTagHelpers
-  include Padrino::Contrib::Helpers::Breadcrumbs::Helpers
+  include Padrino::Contrib::Helpers::Breadcrumbs
 
   let(:breadcrumb){ Padrino::Contrib::Helpers::Breadcrumb.new }
   after(:each) { breadcrumb.reset! }
@@ -40,6 +40,37 @@ describe "BreadcrumbHelpers" do
       expect(actual_html).to have_selector(:a, :content => "Bar link", :href => "/bar")
       expect(actual_html).to have_selector(:span, :content => "/", :class => "divider")
     end
+  end
+
+  describe "for the ways to add the helpers to an app" do
+    {
+      'register' => proc { register Padrino::Contrib::Helpers::Breadcrumbs },
+      'include' => proc { include Padrino::Contrib::Helpers::Breadcrumbs },
+      'helpers' => proc { helpers Padrino::Contrib::Helpers::Breadcrumbs },
+      'a helper module' => proc { helpers(Module.new { include Padrino::Contrib::Helpers::Breadcrumbs }) }
+    }.each do |name, setup|
+      it "should support #{name}" do
+        mock_app do
+          register Padrino::Helpers
+          class_eval(&setup)
+          get('/') { breadcrumbs(Padrino::Contrib::Helpers::Breadcrumb.new) }
+        end
+        get '/'
+        expect(last_response.body).to have_selector(:ul, :class => "breadcrumb")
+      end
+    end
+  end
+
+  it "should not hide an app's own Helpers module" do
+    stub_const('Helpers', Module.new { def hi; 'hi'; end })
+    mock_app do
+      register Padrino::Helpers
+      helpers Padrino::Contrib::Helpers::Breadcrumbs
+      helpers const_get(:Helpers)
+      get('/') { hi }
+    end
+    get '/'
+    expect(last_response.body).to eq 'hi'
   end
 
   describe "for #add method" do

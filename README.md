@@ -30,6 +30,10 @@ Padrino.load! # Remember to add contribs before that line!
 # app.rb
 class MyApp < Padrino::Application
   register Padrino::Contrib::ExceptionNotifier
+  set :exceptions_from, 'errors@example.com'
+  set :exceptions_to,   'you@example.com'
+  set :exceptions_page, :errors   # => views/errors.erb or .haml, the page for a 404 or 500
+  set :exceptions_layout, false   # leave this out to use views/layouts/application
 end
 ```
 
@@ -37,7 +41,8 @@ The exception notifier hides any param or env key that contains one of the words
 `exceptions_params_filter`, ignoring case, or matches a Regexp in it. The default is
 `['passw', 'secret', 'token', '_key', 'apikey', 'crypt']`, so `passw` also covers
 `password_confirmation` and `_key` covers `api_key`; setting the option replaces the
-list. The exception message is reported as it is, so keep request data out of it.
+list. The exception message and the path are reported as they are, so keep secrets out of
+both: `/reset?token=...` is filtered, `/reset/:token` is not.
 
 ## Removed modules
 
@@ -52,4 +57,5 @@ what Padrino now ships, and have been removed:
   Flash uploaders, which browsers no longer run.
 * `Padrino::Contrib::Helpers::Flash` (`helpers/flash`): Padrino registers its own `flash`
   (`Padrino::Flash`) in every application.
-* `orm/mongo_mapper/permalink` and `orm/mongo_mapper/search`: MongoMapper is no longer maintained.
+* `orm/mongo_mapper/permalink` and `orm/mongo_mapper/search`: removed without a
+  replacement.

@@ -41,6 +41,31 @@ describe Padrino::Contrib::AutoLocale do
         get '/', { }, 'HTTP_ACCEPT_LANGUAGE' => nil
       end.not_to raise_error
     end
+
+    it 'picks the first language of the browser that the app has, by region first' do
+      enforce, I18n.enforce_available_locales = I18n.enforce_available_locales, false # :zh has no translations here
+      mock_app {
+        register Padrino::Contrib::AutoLocale
+        set :locales, [ :en, :ru, :pt_br, :zh, :zh_tw ]
+        get('/') { 'root' }
+      }
+      {
+        'pt-BR,pt;q=0.9' => 'pt_br',
+        'zh-TW,zh;q=0.9' => 'zh_tw',
+        'zh-CN' => 'zh',
+        'ru-RU,en;q=0.5' => 'ru',
+        'fr-FR, ru;q=0.8' => 'ru',
+        'pt,fr' => 'en',
+        ',;q=1' => 'en'
+      }.each do |header, locale|
+        I18n.locale = I18n.default_locale
+        get '/', {}, 'HTTP_ACCEPT_LANGUAGE' => header
+        expect([header, last_response['Location'][%r{/(\w+)/\z}, 1]]).to eq [header, locale]
+      end
+    ensure
+      I18n.locale = I18n.default_locale
+      I18n.enforce_available_locales = enforce
+    end
   end
 
   describe 'when setting locale_exclusive_paths' do
@@ -72,6 +97,132 @@ describe Padrino::Contrib::AutoLocale do
 
       it 'sets I18n.locale to the first locale' do
         expect { get '/unlocalized/path' }.to change { I18n.locale }.to @app.locales.first
+      end
+    end
+
+    context 'when routes that match any locale are defined first' do
+      before :each do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/login', /admin/ ]
+          get('/') { 'home' }
+          get('/:slug') { "page #{params[:slug]}" }
+          get('/login') { 'login' }
+          get('/login/:id') { "login #{params[:id]}" }
+        }
+      end
+
+      it 'serves each path from its own route' do
+        bodies = %w[/login /login/3 /en /en/ /en/about /en/admin-tips].map { |path| get(path).body }
+        expect(bodies).to eq [ 'login', 'login 3', 'home', 'home', 'page about', 'page admin-tips' ]
+      end
+
+      it 'leaves the filters and conditions of localized routes out' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/login' ]
+          controllers(:home) do
+            before { headers 'X-Before' => '1' }
+            after { headers 'X-After' => '1' }
+            get(:index, :map => '/') { 'home' }
+            get('/(:lang)?') { 'lang' }
+          end
+          get('/login') { 'login' }
+        }
+        get '/login'
+        expect([ last_response.body, last_response.headers.keys & %w[X-Before X-After x-before x-after] ]).to eq [ 'login', [] ]
+        expect(get('/en').headers['X-Before']).to eq '1'
+      end
+
+      it 'matches only the locales in a route that makes them optional' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/about', '/account' ]
+          get('(/:lang)?/about') { "about #{params[:lang].inspect}" }
+          get('/account/about') { 'account' }
+        }
+        bodies = %w[/about /en/about /account/about].map { |path| get(path).body }
+        expect(bodies).to eq [ 'about nil', 'about "en"', 'account' ]
+      end
+
+      it 'keeps the locales a route allows itself' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get('/:lang/only', :lang => /en/) { 'only' }
+        }
+        expect(%w[/en/only /es/only].map { |path| get(path).status }).to eq [ 200, 404 ]
+      end
+
+      it 'localizes a route whose param only starts with lang' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get('/books/:language') { params[:language] }
+        }
+        expect(get('/en/books/ruby').body).to eq 'ruby'
+      end
+
+      it 'does not take a hyphenated word for its first part' do
+        allow(I18n.config).to receive(:enforce_available_locales).and_return(false)
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :pt, :'pt-BR' ]
+          get('/foo') { "#{I18n.locale} #{switch_to_lang(:pt)}" }
+        }
+        expect(get('/pt-BR/foo').body).to eq 'pt-BR /pt/foo'
+      end
+
+      it 'serves the path of a locale in other formats, and a locale followed by more' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get(:home, :map => '/:lang', :provides => [:html, :json]) { "#{content_type} #{I18n.locale} #{switch_to_lang(:es)}" }
+          get('/:lang-:country/shop') { "#{I18n.locale} #{params[:country]}" }
+        }
+        bodies = %w[/en /en.json /en-us/shop].map { |path| get(path).body }
+        expect(bodies).to eq [ 'html en /es', 'json en /es.json', 'en us' ]
+      end
+
+      it 'reads a locale only as a whole word' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/entry', '/essay' ]
+          %w[/entry /essay].each { |path| get(path) { "#{I18n.locale} #{switch_to_lang(:en)}" } }
+        }
+        expect(%w[/entry /essay].map { |path| get(path).body }).to eq [ 'es /entry', 'es /essay' ]
+      end
+
+      it 'takes :lang with any character after it that cannot be part of the name' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get("/:lang\u00e9") { "accent #{params[:lang]}" }
+          get('/en/books/:lang') { "book #{params[:lang]}" }
+        }
+        expect(%w[/en%C3%A9 /en/books/ruby].map { |path| get(path).body }).to eq [ 'accent en', 'book ruby' ]
+      end
+
+      it 'excludes a path that serves several formats' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/admin', /\A\/api\z/ ]
+          get('/') { 'home' }
+          get('/admin', :provides => [ :html, :js ]) { "admin #{content_type}" }
+          get('/api', :provides => [ :json ]) { "api #{content_type}" }
+        }
+        expect(%w[/admin /admin.js /api.json].map { |path| get(path).body }).to eq [ 'admin html', 'admin js', 'api json' ]
+        expect(get('/en/admin')).to be_not_found
+      end
+
+      it 'returns 404 for an excluded path without a route' do
+        get '/admin'
+        expect(last_response).to be_not_found
       end
     end
 

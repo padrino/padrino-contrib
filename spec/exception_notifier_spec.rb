@@ -102,6 +102,19 @@ describe Padrino::Contrib::ExceptionNotifier do
       expect(last_email.body.to_s).not_to include 'super_secret'
     end
 
+    it 'reports an exception whose message is not valid UTF-8' do
+      @app.get(:bad_message) { raise "bad \xFF" }
+      get '/bad_message'
+      expect(last_email.subject).to eq "[Exception] RuntimeError - bad \uFFFD"
+      expect(last_email.body.decoded.force_encoding('UTF-8')).to include "RuntimeError - bad \uFFFD"
+    end
+
+    it 'accepts a single word as the filter' do
+      @app.set :exceptions_params_filter, 'foo'
+      get '/boom', :foo => 'bar'
+      expect(last_email.body).to match /"foo" => \[FILTERED\]/
+    end
+
     it 'does not change the params seen by the application' do
       seen = []
       @app.get(:capture) { seen << params; 420 / 0 }
@@ -141,11 +154,27 @@ describe Padrino::Contrib::ExceptionNotifier do
 
     it 'filters query values in rewritten URL headers' do
       get '/boom', {}, 'HTTP_X_ORIGINAL_URL' => '/boom?password=original_value&page=2',
-                       'HTTP_X_REWRITE_URL' => '/boom?token=rewrite_value&page=3'
+                       'HTTP_X_REWRITE_URL' => '/boom?token=rewrite_value&page=3',
+                       'HTTP_X_ORIGINAL_URI' => '/boom?token=uri_value&page=4',
+                       'HTTP_X_FORWARDED_URI' => '/boom?token=uri_value&page=5'
       expect(last_email.body.to_s).to include 'HTTP_X_ORIGINAL_URL: /boom?password=[FILTERED]&page=2'
       expect(last_email.body.to_s).to include 'HTTP_X_REWRITE_URL: /boom?token=[FILTERED]&page=3'
       expect(last_email.body.to_s).not_to include 'original_value'
       expect(last_email.body.to_s).not_to include 'rewrite_value'
+      expect(last_email.body.to_s).to include 'HTTP_X_ORIGINAL_URI: /boom?token=[FILTERED]&page=4'
+      expect(last_email.body.to_s).to include 'HTTP_X_FORWARDED_URI: /boom?token=[FILTERED]&page=5'
+      expect(last_email.body.to_s).not_to include 'uri_value'
+    end
+
+    it 'filters query values wherever the env holds a URL or a query string' do
+      get '/boom?password=abc;hunter2;x=1&ok=visible', {},
+          'HTTP_REFERER' => 'http://example.org/?token=hunter2',
+          'HTTP_X_FORWARDED_PATH' => '/boom?token=hunter2',
+          'REDIRECT_QUERY_STRING' => 'token=hunter2',
+          'REDIRECT_HTTP_AUTHORIZATION' => 'Basic hunter2'
+      expect(last_email.body.to_s).to include 'QUERY_STRING: password=[FILTERED]&ok=visible'
+      expect(last_email.body.to_s).to include 'HTTP_REFERER: http://example.org/?token=[FILTERED]'
+      expect(last_email.body.to_s).not_to include 'hunter2'
     end
 
     it 'filters common variants of the default words' do

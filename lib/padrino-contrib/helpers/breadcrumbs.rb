@@ -7,6 +7,7 @@ module Padrino
       # # app/app.rb
       # module Sample
       #   class App < Padrino::Application
+      #     register Padrino::Helpers
       #     register Padrino::Contrib::Helpers::Breadcrumbs
       #
       #     helpers do
@@ -167,74 +168,70 @@ module Padrino
           #   end
           #
           def registered(app)
-            require 'padrino-contrib/helpers/breadcrumbs'
-            app.helpers Padrino::Contrib::Helpers::Breadcrumbs::Helpers if app.respond_to?(:helpers)
+            app.helpers self
           end
-          alias_method :included, :registered
         end
 
-        module Helpers
-          ##
-          # Render breadcrumbs to view.
-          #
-          # @param [Breadcrumbs] breadcrumbs
-          #   The breadcrumbs to render into view.
-          #
-          # @param [Boolean] bootstrap
-          #  If true, render separation (useful with Twitter Bootstrap).
-          #
-          # @param [String] active
-          #  CSS class style set to active breadcrumb.
-          #
-          # @param [Hash] options
-          #   The HTML options to include in ul.
-          #
-          # @return [String] Unordered list with breadcrumbs
-          #
-          # @example
-          #  = breadcrumbs @breacrumbs
-          #  # Generates:
-          #  # <ul>
-          #  #   <li><a href="/foo">Foo Link</a></li>
-          #  #   <li class="active"><a href="/bar">Bar Link</a></li>
-          #  # </ul>
-          #
-          def breadcrumbs(breadcrumbs, bootstrap = false, active = "active", options = {})
-            content = SafeBuffer.new
-            breadcrumbs.items[0..-2].each do |item|
-              content << render_item(item, bootstrap)
-            end
-            last = breadcrumbs.items.last
-            last_options = last[:options]
-            last = link_to(last[:caption], last[:url])
-
-            classes = [options[:class], last_options[:class]].map { |class_name| class_name.to_s.split(/\s/) }
-            classes[0] << "breadcrumb"
-            classes[1] << active if active
-            options[:class], last_options[:class] = classes.map { |class_name| class_name * " " }
-
-            content << content_tag(:li, last, last_options)
-            content_tag(:ul, content, options)
+        ##
+        # Render breadcrumbs to view.
+        #
+        # @param [Breadcrumbs] breadcrumbs
+        #   The breadcrumbs to render into view.
+        #
+        # @param [Boolean] bootstrap
+        #  If true, render separation (useful with Twitter Bootstrap).
+        #
+        # @param [String] active
+        #  CSS class style set to active breadcrumb.
+        #
+        # @param [Hash] options
+        #   The HTML options to include in ul.
+        #
+        # @return [String] Unordered list with breadcrumbs
+        #
+        # @example
+        #  = breadcrumbs @breacrumbs
+        #  # Generates:
+        #  # <ul>
+        #  #   <li><a href="/foo">Foo Link</a></li>
+        #  #   <li class="active"><a href="/bar">Bar Link</a></li>
+        #  # </ul>
+        #
+        def breadcrumbs(breadcrumbs, bootstrap = false, active = "active", options = {})
+          content = SafeBuffer.new
+          breadcrumbs.items[0..-2].each do |item|
+            content << render_item(item, bootstrap)
           end
+          last = breadcrumbs.items.last
+          last_options = last[:options]
+          last = link_to(last[:caption], last[:url])
 
-          private
-          ##
-          # Private method to return list item.
-          #
-          # @param [Hash] item
-          #   The breadcrumb item.
-          #
-          # @param [Boolean] bootstrap
-          #   If true, render separation (useful with Twitter Bootstrap).
-          #
-          # @return [String] List item with breadcrumb
-          #
-          def render_item(item, bootstrap)
-            content = SafeBuffer.new
-            content << link_to(item[:caption], item[:url])
-            content << content_tag(:span, "/", :class => "divider") if bootstrap
-            content_tag(:li, content, item[:options])
-          end
+          classes = [options[:class], last_options[:class]].map { |class_name| class_name.to_s.split(/\s/) }
+          classes[0] << "breadcrumb"
+          classes[1] << active if active
+          options[:class], last_options[:class] = classes.map { |class_name| class_name * " " }
+
+          content << content_tag(:li, last, last_options)
+          content_tag(:ul, content, options)
+        end
+
+        private
+        ##
+        # Private method to return list item.
+        #
+        # @param [Hash] item
+        #   The breadcrumb item.
+        #
+        # @param [Boolean] bootstrap
+        #   If true, render separation (useful with Twitter Bootstrap).
+        #
+        # @return [String] List item with breadcrumb
+        #
+        def render_item(item, bootstrap)
+          content = SafeBuffer.new
+          content << link_to(item[:caption], item[:url])
+          content << content_tag(:span, "/", :class => "divider") if bootstrap
+          content_tag(:li, content, item[:options])
         end
       end # Breadcrumbs
     end # Helpers
