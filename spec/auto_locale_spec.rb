@@ -136,6 +136,46 @@ describe Padrino::Contrib::AutoLocale do
         expect(get('/en').headers['X-Before']).to eq '1'
       end
 
+      it 'matches only the locales in a route that makes them optional' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/about', '/account' ]
+          get('(/:lang)?/about') { "about #{params[:lang].inspect}" }
+          get('/account/about') { 'account' }
+        }
+        bodies = %w[/about /en/about /account/about].map { |path| get(path).body }
+        expect(bodies).to eq [ 'about nil', 'about "en"', 'account' ]
+      end
+
+      it 'keeps the locales a route allows itself' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get('/:lang/only', :lang => /en/) { 'only' }
+        }
+        expect(%w[/en/only /es/only].map { |path| get(path).status }).to eq [ 200, 404 ]
+      end
+
+      it 'localizes a route whose param only starts with lang' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get('/books/:language') { params[:language] }
+        }
+        expect(get('/en/books/ruby').body).to eq 'ruby'
+      end
+
+      it 'does not take a hyphenated word for its first part' do
+        allow(I18n.config).to receive(:enforce_available_locales).and_return(false)
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :pt, :'pt-BR' ]
+          get('/foo') { "#{I18n.locale} #{switch_to_lang(:pt)}" }
+        }
+        expect(get('/pt-BR/foo').body).to eq 'pt-BR /pt/foo'
+      end
+
       it 'excludes a path that serves several formats' do
         mock_app {
           register Padrino::Contrib::AutoLocale

@@ -32,7 +32,7 @@ module Padrino
         def switch_to_lang(lang)
           return unless settings.locales.include?(lang)
           return url("/#{lang}") if request.path_info == '/'
-          url(request.path_info.sub(/\A\/#{I18n.locale}\b/, "/#{lang}"))
+          url(request.path_info.sub(/\A\/#{I18n.locale}(?=\/|\z)/, "/#{lang}"))
         end
       end # Helpers
 
@@ -54,7 +54,7 @@ module Padrino
           I18n.locale = settings.locales.first
 
           # First check if the path starts with a known locale
-          if request.path_info =~ /^\/(#{settings.locales.join('|')})\b/
+          if request.path_info =~ /\A\/(#{settings.locales.join('|')})(?=\/|\z)/
             I18n.locale = $1.to_sym
 
           # Then check if the path is excluded
@@ -89,9 +89,9 @@ module Padrino
           return unless route.original_path.is_a?(String)
           app = block.binding.eval('settings')
           return if AutoLocale.excluded_path?(route.original_path, app.locale_exclusive_paths)
-          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang/
-          # :lang alone matches any word, so "/:lang/" would also match an excluded path such as /admin.
-          route.capture[:lang] ||= app.locales.map(&:to_s) if route.original_path =~ /\A\/\(?:lang\b/
+          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang\b/
+          # :lang alone matches any word, so "/:lang/" or "(/:lang)?/" would also match an excluded path such as /admin.
+          route.capture[:lang] ||= app.locales.map(&:to_s) if route.original_path =~ /\A[\/(?]*:lang\b/
         end
 
         ##

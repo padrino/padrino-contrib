@@ -37,7 +37,8 @@ The exception notifier hides any param or env key that contains one of the words
 `exceptions_params_filter`, ignoring case, or matches a Regexp in it. The default is
 `['passw', 'secret', 'token', '_key', 'apikey', 'crypt']`, so `passw` also covers
 `password_confirmation` and `_key` covers `api_key`; setting the option replaces the
-list. The exception message is reported as it is, so keep request data out of it.
+list. The exception message and the path are reported as they are, so keep secrets out of
+both: `/reset?token=...` is filtered, `/reset/:token` is not.
 
 ## Removed modules
 
