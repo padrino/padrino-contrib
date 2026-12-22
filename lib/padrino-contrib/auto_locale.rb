@@ -64,9 +64,11 @@ module Padrino
           elsif request.path_info =~ /^\/?$/
             # Try to guess the preferred language from the http header
             for browser_locale in (request.env['HTTP_ACCEPT_LANGUAGE'] || '').split(",")
-              locale = browser_locale.split(";").first.downcase.split("-").first
-              if settings.locales.include?(locale.to_sym)
-                I18n.locale = locale.to_sym
+              # A regional locale (:pt_br for pt-BR) wins over the language alone (:pt).
+              tag = browser_locale.split(";").first.to_s.strip.downcase
+              locale = [tag.sub('-', '_'), tag[/\A[^-]*/]].map(&:to_sym).find { |name| settings.locales.include?(name) }
+              if locale
+                I18n.locale = locale
                 break
               end
             end

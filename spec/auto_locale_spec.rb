@@ -41,6 +41,31 @@ describe Padrino::Contrib::AutoLocale do
         get '/', { }, 'HTTP_ACCEPT_LANGUAGE' => nil
       end.not_to raise_error
     end
+
+    it 'picks the first language of the browser that the app has, by region first' do
+      enforce, I18n.enforce_available_locales = I18n.enforce_available_locales, false # :zh has no translations here
+      mock_app {
+        register Padrino::Contrib::AutoLocale
+        set :locales, [ :en, :ru, :pt_br, :zh, :zh_tw ]
+        get('/') { 'root' }
+      }
+      {
+        'pt-BR,pt;q=0.9' => 'pt_br',
+        'zh-TW,zh;q=0.9' => 'zh_tw',
+        'zh-CN' => 'zh',
+        'ru-RU,en;q=0.5' => 'ru',
+        'fr-FR, ru;q=0.8' => 'ru',
+        'pt,fr' => 'en',
+        ',;q=1' => 'en'
+      }.each do |header, locale|
+        I18n.locale = I18n.default_locale
+        get '/', {}, 'HTTP_ACCEPT_LANGUAGE' => header
+        expect([header, last_response['Location'][%r{/(\w+)/\z}, 1]]).to eq [header, locale]
+      end
+    ensure
+      I18n.locale = I18n.default_locale
+      I18n.enforce_available_locales = enforce
+    end
   end
 
   describe 'when setting locale_exclusive_paths' do
