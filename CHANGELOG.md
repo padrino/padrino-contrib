@@ -30,7 +30,9 @@ older Padrino, stay on 0.2.0.
 
 ### Breadcrumbs
 
-* Captions are escaped (@basex, #35).
+* Captions are escaped (@basex, #35). This fixes CVE-2019-16145, cross-site scripting via a
+  caption, in 0.2.0 and earlier: update if your captions hold text from users. If you stay on 0.2.0,
+  escape that text yourself: `ERB::Util.html_escape(caption)`.
 * `register` adds the helpers to the app's views (reported by @Signum, fixed by
   @dariocravero, #28).
 * They no longer need ActiveSupport.
