@@ -187,6 +187,26 @@ describe Padrino::Contrib::AutoLocale do
         expect(bodies).to eq [ 'html en /es', 'json en /es.json', 'en us' ]
       end
 
+      it 'reads a locale only as a whole word' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/entry', '/essay' ]
+          %w[/entry /essay].each { |path| get(path) { "#{I18n.locale} #{switch_to_lang(:en)}" } }
+        }
+        expect(%w[/entry /essay].map { |path| get(path).body }).to eq [ 'es /entry', 'es /essay' ]
+      end
+
+      it 'takes :lang with any character after it that cannot be part of the name' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get("/:lang\u00e9") { "accent #{params[:lang]}" }
+          get('/en/books/:lang') { "book #{params[:lang]}" }
+        }
+        expect(%w[/en%C3%A9 /en/books/ruby].map { |path| get(path).body }).to eq [ 'accent en', 'book ruby' ]
+      end
+
       it 'excludes a path that serves several formats' do
         mock_app {
           register Padrino::Contrib::AutoLocale

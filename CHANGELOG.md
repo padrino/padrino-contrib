@@ -21,6 +21,7 @@ older Padrino, stay on 0.2.0.
   used to reach the route for `/posts`. A Regexp is also tried on the path without its format.
 * Set `locales` and `locale_exclusive_paths` before you define routes: a localized route answers
   only the locales the app has at that point. That includes routes a subclass inherits.
+* With both `:pt` and `:'pt-BR'`, `/pt-BR` is read as `:'pt-BR'`. It used to be read as `:pt`.
 * A route with a param such as `:language` is localized like any other: `get('/:language')` used
   to answer `/en`, and now answers `/en/ruby`.
 * AutoLocale builds its redirects with Padrino's `url`. If the web server or `config.ru` runs the

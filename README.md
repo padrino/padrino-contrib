@@ -32,7 +32,8 @@ class MyApp < Padrino::Application
   register Padrino::Contrib::ExceptionNotifier
   set :exceptions_from, 'errors@example.com'
   set :exceptions_to,   'you@example.com'
-  set :exceptions_page, :errors # => views/errors.erb or .haml, the page for a 404 or 500
+  set :exceptions_page, :errors   # => views/errors.erb or .haml, the page for a 404 or 500
+  set :exceptions_layout, false   # leave this out to use views/layouts/application
 end
 ```
 

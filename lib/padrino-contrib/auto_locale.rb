@@ -89,9 +89,9 @@ module Padrino
           return unless route.original_path.is_a?(String)
           app = block.binding.eval('settings')
           return if AutoLocale.excluded_path?(route.original_path, app.locale_exclusive_paths)
-          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang\b/
+          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang(?!\w)/
           # :lang alone matches any word, so "/:lang/" or "(/:lang)?/" would also match an excluded path such as /admin.
-          route.capture[:lang] ||= app.locales.map(&:to_s) if route.original_path =~ /\A[\/(?]*:lang\b/
+          route.capture[:lang] ||= app.locales.map(&:to_s) if route.original_path =~ /\A[\/(?]*:lang(?!\w)/
         end
 
         ##
