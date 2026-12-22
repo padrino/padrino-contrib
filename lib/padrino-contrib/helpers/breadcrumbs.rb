@@ -170,11 +170,6 @@ module Padrino
             require 'padrino-contrib/helpers/breadcrumbs'
             app.helpers Padrino::Contrib::Helpers::Breadcrumbs::Helpers
           end
-
-          # Also works in an app class, and in a helper module of your own.
-          def included(base)
-            base.respond_to?(:helpers) ? registered(base) : base.send(:include, Padrino::Contrib::Helpers::Breadcrumbs::Helpers)
-          end
         end
 
         module Helpers
@@ -240,6 +235,9 @@ module Padrino
             content_tag(:li, content, item[:options])
           end
         end
+
+        # `include Breadcrumbs` works too, in an app class or in a helper module of your own.
+        include Helpers
       end # Breadcrumbs
     end # Helpers
   end # Contrib

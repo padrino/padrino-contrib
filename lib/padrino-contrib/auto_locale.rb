@@ -53,7 +53,7 @@ module Padrino
           I18n.locale = settings.locales.first
 
           # First check if the path starts with a known locale
-          if request.path_info =~ /^\/(#{settings.locales.join('|')})\b/
+          if request.path_info =~ AutoLocale.locale_path(settings.locales)
             I18n.locale = $1.to_sym
 
           # Then check if the path is excluded
@@ -88,7 +88,16 @@ module Padrino
           return unless route.original_path.is_a?(String)
           excluded_paths = block.binding.eval('settings').locale_exclusive_paths
           return if AutoLocale.excluded_path?(route.original_path, excluded_paths)
-          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang/
+          return if route.original_path =~ /:lang/
+          route.path = "/:lang#{route.original_path}"
+          # :lang matches any word, so without this "/:lang/" would answer an excluded path such as /admin.
+          route.custom_conditions << ::Sinatra::Base.send(:generate_method, :auto_locale) do
+            request.path_info.match?(AutoLocale.locale_path(settings.locales))
+          end
+        end
+
+        def self.locale_path(locales)
+          /^\/(#{locales.join('|')})\b/
         end
 
         def self.excluded_path?(path, excluded_paths)

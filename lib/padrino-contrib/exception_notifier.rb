@@ -47,7 +47,7 @@ module Padrino
           logger.error body
           settings.redmine.each { |k,v| body += "\n#{k.to_s.capitalize}: #{v}" }
           app.email do
-            subject "[#{app.exceptions_subject}] #{boom.class} - #{boom.message}"
+            subject "[#{app.exceptions_subject}] #{boom.class} - #{ExceptionNotifier.utf8(boom.message.to_s)}"
             to app.exceptions_to
             from app.exceptions_from
             body body
@@ -96,7 +96,7 @@ module Padrino
 
       def self.filtered_key?(key, filters)
         key = utf8(key.to_s)
-        filters.any? do |filter|
+        Array(filters).any? do |filter|
           filter.is_a?(Regexp) ? filter.match?(key) : key.downcase.include?(filter.to_s.downcase)
         end
       end

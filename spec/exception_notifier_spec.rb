@@ -102,6 +102,19 @@ describe Padrino::Contrib::ExceptionNotifier do
       expect(last_email.body.to_s).not_to include 'super_secret'
     end
 
+    it 'reports an exception whose message is not valid UTF-8' do
+      @app.get(:bad_message) { raise "bad \xFF" }
+      get '/bad_message'
+      expect(last_email.subject).to eq "[Exception] RuntimeError - bad \uFFFD"
+      expect(last_email.body.decoded.force_encoding('UTF-8')).to include "RuntimeError - bad \uFFFD"
+    end
+
+    it 'accepts a single word as the filter' do
+      @app.set :exceptions_params_filter, 'foo'
+      get '/boom', :foo => 'bar'
+      expect(last_email.body).to match /"foo" => \[FILTERED\]/
+    end
+
     it 'does not change the params seen by the application' do
       seen = []
       @app.get(:capture) { seen << params; 420 / 0 }

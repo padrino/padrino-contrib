@@ -18,7 +18,8 @@ older Padrino, stay on 0.2.0.
 * A path in `locale_exclusive_paths` excludes that path itself, not only the paths below it: with
   `['/admin']`, `/admin` is served without a locale, and `/en/admin` no longer is.
 * AutoLocale builds its redirects with Padrino's `url`. If the web server or `config.ru` runs the
-  app under a sub-path, set `RACK_BASE_URI` to that path, or the redirect from `/` leaves it out.
+  app under a sub-path, set `RACK_BASE_URI` to that path, or the redirect from `/` and
+  `switch_to_lang` leave it out.
 
 ### Breadcrumbs
 
@@ -31,7 +32,7 @@ older Padrino, stay on 0.2.0.
 
 * Nested params are filtered too (reported by @kjin-, #22), as are cookies, authorization headers,
   the session, the raw form body and values in URLs.
-* A report is sent when the request holds bytes that aren't valid UTF-8.
+* A report is sent when the request or the exception's message holds bytes that aren't valid UTF-8.
 
 ### AutoLocale
 

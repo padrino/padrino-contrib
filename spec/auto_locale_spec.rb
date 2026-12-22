@@ -100,6 +100,30 @@ describe Padrino::Contrib::AutoLocale do
       end
     end
 
+    context 'when routes that match any locale are defined first' do
+      before :each do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/login', /admin/ ]
+          get('/') { 'home' }
+          get('/:slug') { "page #{params[:slug]}" }
+          get('/login') { 'login' }
+          get('/login/:id') { "login #{params[:id]}" }
+        }
+      end
+
+      it 'serves each path from its own route' do
+        bodies = %w[/login /login/3 /en /en/ /en/about /en/admin-tips].map { |path| get(path).body }
+        expect(bodies).to eq [ 'login', 'login 3', 'home', 'home', 'page about', 'page admin-tips' ]
+      end
+
+      it 'returns 404 for an excluded path without a route' do
+        get '/admin'
+        expect(last_response).to be_not_found
+      end
+    end
+
     context 'when the path is the excluded path itself' do
       before :each do
         @app.post('/unlocalized') { 'unlocalized exact' }
