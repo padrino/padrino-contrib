@@ -18,9 +18,11 @@ older Padrino, stay on 0.2.0.
 * A path in `locale_exclusive_paths` excludes that path itself, not only the paths below it: with
   `['/admin']`, `/admin` is served without a locale, and `/en/admin` no longer is, with or without
   a format such as `.json`. A localized route no longer answers below it either: `/admin/posts`
-  used to reach the route for `/posts`.
+  used to reach the route for `/posts`. A Regexp is also tried on the path without its format.
 * Set `locales` and `locale_exclusive_paths` before you define routes: a localized route answers
   only the locales the app has at that point. That includes routes a subclass inherits.
+* A route with a param such as `:language` is localized like any other: `get('/:language')` used
+  to answer `/en`, and now answers `/en/ruby`.
 * AutoLocale builds its redirects with Padrino's `url`. If the web server or `config.ru` runs the
   app under a sub-path, set `RACK_BASE_URI` to that path, or the redirect from `/` and
   `switch_to_lang` leave it out.
@@ -35,7 +37,8 @@ older Padrino, stay on 0.2.0.
 ### ExceptionNotifier
 
 * Nested params are filtered too (@kjin-, #22), as are cookies, authorization headers, the session,
-  the raw form body and values in query strings. The path is reported as it is.
+  the raw form body and values in query strings. The path is reported as it is. Env entries that
+  hold lists, hashes or other objects are left out.
 * A report is sent when the request or the exception's message holds bytes that aren't valid UTF-8.
 
 ### AutoLocale
@@ -43,7 +46,6 @@ older Padrino, stay on 0.2.0.
 * The redirect from `/` and `switch_to_lang` keep the path an app is mounted at once, also with
   `RACK_BASE_URI` (@aprikip, #33).
 * `switch_to_lang` replaces only the locale at the start of the path.
-* A route with a param such as `:language` gets its locale too.
 * A browser that asks for `ru-RU` gets `:ru` when the app has no `:ru_ru` (@aprikip, #29).
 * Each app uses its own excluded paths, and Warden's `/unauthenticated` can be excluded (reported
   by @happycze, #34).

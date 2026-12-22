@@ -176,6 +176,17 @@ describe Padrino::Contrib::AutoLocale do
         expect(get('/pt-BR/foo').body).to eq 'pt-BR /pt/foo'
       end
 
+      it 'serves the path of a locale in other formats, and a locale followed by more' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          get(:home, :map => '/:lang', :provides => [:html, :json]) { "#{content_type} #{I18n.locale} #{switch_to_lang(:es)}" }
+          get('/:lang-:country/shop') { "#{I18n.locale} #{params[:country]}" }
+        }
+        bodies = %w[/en /en.json /en-us/shop].map { |path| get(path).body }
+        expect(bodies).to eq [ 'html en /es', 'json en /es.json', 'en us' ]
+      end
+
       it 'excludes a path that serves several formats' do
         mock_app {
           register Padrino::Contrib::AutoLocale

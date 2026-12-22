@@ -30,6 +30,9 @@ Padrino.load! # Remember to add contribs before that line!
 # app.rb
 class MyApp < Padrino::Application
   register Padrino::Contrib::ExceptionNotifier
+  set :exceptions_from, 'errors@example.com'
+  set :exceptions_to,   'you@example.com'
+  set :exceptions_page, :errors # => views/errors.erb or .haml, the page for a 404 or 500
 end
 ```
 
@@ -54,4 +57,4 @@ what Padrino now ships, and have been removed:
 * `Padrino::Contrib::Helpers::Flash` (`helpers/flash`): Padrino registers its own `flash`
   (`Padrino::Flash`) in every application.
 * `orm/mongo_mapper/permalink` and `orm/mongo_mapper/search`: removed without a
-  replacement. If you use them, copy the two files from the 0.2.0 gem into your project.
+  replacement.

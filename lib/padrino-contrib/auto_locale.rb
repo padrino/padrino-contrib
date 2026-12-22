@@ -32,7 +32,7 @@ module Padrino
         def switch_to_lang(lang)
           return unless settings.locales.include?(lang)
           return url("/#{lang}") if request.path_info == '/'
-          url(request.path_info.sub(/\A\/#{I18n.locale}(?=\/|\z)/, "/#{lang}"))
+          url(request.path_info.sub(/\A\/#{I18n.locale}\b/, "/#{lang}"))
         end
       end # Helpers
 
@@ -53,8 +53,8 @@ module Padrino
           # Default to the first locale
           I18n.locale = settings.locales.first
 
-          # First check if the path starts with a known locale
-          if request.path_info =~ /\A\/(#{settings.locales.join('|')})(?=\/|\z)/
+          # First check if the path starts with a known locale (the longest first: pt-BR before pt)
+          if request.path_info =~ /\A\/(#{settings.locales.sort_by { |name| -name.length }.join('|')})\b/
             I18n.locale = $1.to_sym
 
           # Then check if the path is excluded
