@@ -2,24 +2,29 @@
 
 ## 0.3.0
 
-Works with Padrino 0.18 and later on Ruby 2.7.8 and later, with or without ActiveSupport.
+Works with Padrino 0.18 and later on Ruby 2.7.8 and later, with or without ActiveSupport. With an
+older Padrino, stay on 0.2.0.
 
 ### Upgrading from 0.2.0
 
 * These modules are gone: `Helpers::AssetsCompressor`, `Helpers::JQuery`, `Helpers::Flash`,
-  `FlashSession`, and the MongoMapper `permalink` and `search`. The README lists what to use
+  `FlashSession`, and the MongoMapper `permalink` and `search`. The README says what to do
   instead. Remove their `require` and `register` lines.
 * Breadcrumb captions are escaped, so HTML in a caption shows as text. Pass the text alone.
 * `exceptions_params_filter` hides every param and env key that *contains* one of its words,
   ignoring case, at any depth. The default list is now `passw`, `secret`, `token`, `_key`,
   `apikey` and `crypt`. A list of your own that names a short word may hide more than before; use
   a Regexp such as `/\Apin\z/i` to match a whole key.
-* A path in `locale_exclusive_paths` excludes that path itself, not only the paths below it.
+* A path in `locale_exclusive_paths` excludes that path itself, not only the paths below it: with
+  `['/admin']`, `/admin` is served without a locale, and `/en/admin` no longer is.
+* AutoLocale builds its redirects with Padrino's `url`. If the web server or `config.ru` runs the
+  app under a sub-path, set `RACK_BASE_URI` to that path, or the redirect from `/` leaves it out.
 
 ### Breadcrumbs
 
 * Captions are escaped (@basex, #35).
-* The helpers load what they need when you `register` them (@dariocravero, #28).
+* The helpers load what they need when you `register` them (reported by @Signum, fixed by
+  @dariocravero, #28).
 * They no longer need ActiveSupport.
 
 ### ExceptionNotifier
@@ -41,4 +46,5 @@ Works with Padrino 0.18 and later on Ruby 2.7.8 and later, with or without Activ
 
 * `has_i18n_permalink` works on current Ruby versions, and each model keeps its own settings.
 * `has_permalink`, `has_i18n_permalink` and `has_textile` work in subclasses.
-* `has_locale` falls back to the default locale's column (@WaYdotNET, #8).
+* `has_locale` falls back to the default locale's column when the current locale has none
+  (@WaYdotNET, #8).

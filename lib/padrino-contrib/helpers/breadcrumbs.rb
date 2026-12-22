@@ -168,9 +168,13 @@ module Padrino
           #
           def registered(app)
             require 'padrino-contrib/helpers/breadcrumbs'
-            app.helpers Padrino::Contrib::Helpers::Breadcrumbs::Helpers if app.respond_to?(:helpers)
+            app.helpers Padrino::Contrib::Helpers::Breadcrumbs::Helpers
           end
-          alias_method :included, :registered
+
+          # Also works in an app class, and in a helper module of your own.
+          def included(base)
+            base.respond_to?(:helpers) ? registered(base) : base.send(:include, Padrino::Contrib::Helpers::Breadcrumbs::Helpers)
+          end
         end
 
         module Helpers

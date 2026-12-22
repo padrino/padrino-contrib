@@ -52,4 +52,5 @@ what Padrino now ships, and have been removed:
   Flash uploaders, which browsers no longer run.
 * `Padrino::Contrib::Helpers::Flash` (`helpers/flash`): Padrino registers its own `flash`
   (`Padrino::Flash`) in every application.
-* `orm/mongo_mapper/permalink` and `orm/mongo_mapper/search`: MongoMapper is no longer maintained.
+* `orm/mongo_mapper/permalink` and `orm/mongo_mapper/search`: removed without a
+  replacement. If you use them, copy the two files from the 0.2.0 gem into your project.

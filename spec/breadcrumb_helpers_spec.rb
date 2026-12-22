@@ -42,6 +42,25 @@ describe "BreadcrumbHelpers" do
     end
   end
 
+  describe "for the ways to add the helpers to an app" do
+    {
+      'register' => proc { register Padrino::Contrib::Helpers::Breadcrumbs },
+      'include' => proc { include Padrino::Contrib::Helpers::Breadcrumbs },
+      'helpers' => proc { helpers Padrino::Contrib::Helpers::Breadcrumbs },
+      'a helper module' => proc { helpers(Module.new { include Padrino::Contrib::Helpers::Breadcrumbs }) }
+    }.each do |name, setup|
+      it "should support #{name}" do
+        mock_app do
+          register Padrino::Helpers
+          class_eval(&setup)
+          get('/') { breadcrumbs(Padrino::Contrib::Helpers::Breadcrumb.new) }
+        end
+        get '/'
+        expect(last_response.body).to have_selector(:ul, :class => "breadcrumb")
+      end
+    end
+  end
+
   describe "for #add method" do
     it 'should support name of string and symbol type' do
       breadcrumb.add "foo", "/foo", "Foo Link"

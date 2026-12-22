@@ -28,7 +28,8 @@ module Padrino
       # Env entries that are never reported: cookies, credentials, session data and raw form bodies.
       MASKED_ENV = /\A(?:HTTP_\w*(?:COOKIE|AUTHORIZATION)|rack\.session|rack\.request\.(?:cookie|form))/
       # Env entries holding a URL or a query string, reported with filtered query values.
-      URL_ENV   = %w(REQUEST_URI ORIGINAL_FULLPATH HTTP_REFERER HTTP_X_ORIGINAL_URL HTTP_X_REWRITE_URL)
+      URL_ENV   = %w(REQUEST_URI ORIGINAL_FULLPATH HTTP_REFERER HTTP_X_ORIGINAL_URL HTTP_X_ORIGINAL_URI
+                     HTTP_X_REWRITE_URL HTTP_X_FORWARDED_URI)
       QUERY_ENV = %w(QUERY_STRING rack.request.query_string)
       REPORTED_ENV_TYPES = [String, Symbol, Numeric, TrueClass, FalseClass]
 

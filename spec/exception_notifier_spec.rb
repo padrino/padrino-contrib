@@ -141,11 +141,16 @@ describe Padrino::Contrib::ExceptionNotifier do
 
     it 'filters query values in rewritten URL headers' do
       get '/boom', {}, 'HTTP_X_ORIGINAL_URL' => '/boom?password=original_value&page=2',
-                       'HTTP_X_REWRITE_URL' => '/boom?token=rewrite_value&page=3'
+                       'HTTP_X_REWRITE_URL' => '/boom?token=rewrite_value&page=3',
+                       'HTTP_X_ORIGINAL_URI' => '/boom?token=uri_value&page=4',
+                       'HTTP_X_FORWARDED_URI' => '/boom?token=uri_value&page=5'
       expect(last_email.body.to_s).to include 'HTTP_X_ORIGINAL_URL: /boom?password=[FILTERED]&page=2'
       expect(last_email.body.to_s).to include 'HTTP_X_REWRITE_URL: /boom?token=[FILTERED]&page=3'
       expect(last_email.body.to_s).not_to include 'original_value'
       expect(last_email.body.to_s).not_to include 'rewrite_value'
+      expect(last_email.body.to_s).to include 'HTTP_X_ORIGINAL_URI: /boom?token=[FILTERED]&page=4'
+      expect(last_email.body.to_s).to include 'HTTP_X_FORWARDED_URI: /boom?token=[FILTERED]&page=5'
+      expect(last_email.body.to_s).not_to include 'uri_value'
     end
 
     it 'filters common variants of the default words' do
