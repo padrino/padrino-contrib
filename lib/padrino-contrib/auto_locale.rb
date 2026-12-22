@@ -18,10 +18,11 @@ module Padrino
     # So when we call an url like: /ru/blog/posts this extension set for you :ru as I18n.locale
     #
     # A String in locale_exclusive_paths excludes that path and everything below it
-    # ('/js' excludes /js and /js/app.js, not /jsfoo). With Warden, exclude its
-    # failure path ('/unauthenticated') so failed logins reach the login page, and
-    # set locale_exclusive_paths before registering Padrino::Warden: routes are
-    # localized when they're defined.
+    # ('/js' excludes /js, /js.json and /js/app.js, not /jsfoo). With Warden, exclude
+    # its failure path ('/unauthenticated') so failed logins reach the login page.
+    #
+    # Routes are localized when they're defined, so set locales and
+    # locale_exclusive_paths before you define routes or register Padrino::Warden.
     #
     module AutoLocale
       module Helpers
@@ -53,7 +54,7 @@ module Padrino
           I18n.locale = settings.locales.first
 
           # First check if the path starts with a known locale
-          if request.path_info =~ AutoLocale.locale_path(settings.locales)
+          if request.path_info =~ /^\/(#{settings.locales.join('|')})\b/
             I18n.locale = $1.to_sym
 
           # Then check if the path is excluded
@@ -86,26 +87,23 @@ module Padrino
           # TODO: Regex original_path needs to be served as well.
           #
           return unless route.original_path.is_a?(String)
-          excluded_paths = block.binding.eval('settings').locale_exclusive_paths
-          return if AutoLocale.excluded_path?(route.original_path, excluded_paths)
-          return if route.original_path =~ /:lang/
-          route.path = "/:lang#{route.original_path}"
-          # :lang matches any word, so without this "/:lang/" would answer an excluded path such as /admin.
-          route.custom_conditions << ::Sinatra::Base.send(:generate_method, :auto_locale) do
-            request.path_info.match?(AutoLocale.locale_path(settings.locales))
-          end
+          app = block.binding.eval('settings')
+          return if AutoLocale.excluded_path?(route.original_path, app.locale_exclusive_paths)
+          route.path = "/:lang#{route.original_path}" unless route.original_path =~ /:lang/
+          # :lang alone matches any word, so "/:lang/" would also match an excluded path such as /admin.
+          route.capture[:lang] ||= app.locales.map(&:to_s) if route.original_path =~ /\A\/\(?:lang\b/
         end
 
-        def self.locale_path(locales)
-          /^\/(#{locales.join('|')})\b/
-        end
-
+        ##
+        # Takes a request's path or a route's, with its format (/admin.json) or without.
+        #
         def self.excluded_path?(path, excluded_paths)
-          excluded_paths.detect do |excluded_path|
+          paths = [path, path.sub(/(?:\(\.:format\)\?|\.[^.\/]+)\z/, '')].uniq
+          excluded_paths.any? do |excluded_path|
             if excluded_path.is_a?(Regexp)
-              !!excluded_path.match(path)
+              paths.any? { |name| excluded_path.match?(name) }
             elsif excluded_path.is_a?(String)
-              path == excluded_path ||
+              paths.include?(excluded_path) ||
                 path.start_with?(excluded_path.end_with?("/") ? excluded_path : "#{excluded_path}/")
             end
           end

@@ -26,11 +26,9 @@ module Padrino
       FILTERED.freeze
 
       # Env entries that are never reported: cookies, credentials, session data and raw form bodies.
-      MASKED_ENV = /\A(?:HTTP_\w*(?:COOKIE|AUTHORIZATION)|rack\.session|rack\.request\.(?:cookie|form))/
-      # Env entries holding a URL or a query string, reported with filtered query values.
-      URL_ENV   = %w(REQUEST_URI ORIGINAL_FULLPATH HTTP_REFERER HTTP_X_ORIGINAL_URL HTTP_X_ORIGINAL_URI
-                     HTTP_X_REWRITE_URL HTTP_X_FORWARDED_URI)
-      QUERY_ENV = %w(QUERY_STRING rack.request.query_string)
+      MASKED_ENV = /(?:\A|[_-])HTTP_\w*(?:COOKIE|AUTHORIZATION)|\Arack\.(?:session|request\.(?:cookie|form))/
+      # Env entries holding a query string, reported with filtered values, as is any entry holding a URL with one.
+      QUERY_ENV = /query_string\z/i
       REPORTED_ENV_TYPES = [String, Symbol, Numeric, TrueClass, FalseClass]
 
       def self.registered(app)
@@ -103,26 +101,33 @@ module Padrino
 
       def self.filter_env(key, value, filters)
         return FILTERED if key =~ MASKED_ENV || filtered_key?(key, filters)
-        return filter_query(value.to_s, filters) if QUERY_ENV.include?(key)
-        if URL_ENV.include?(key)
-          path, query = value.to_s.split('?', 2)
-          return query ? "#{path}?#{filter_query(query, filters)}" : value
-        end
-        value
+        return filter_query(value.to_s, filters) if key =~ QUERY_ENV
+        path, query = value.to_s.split('?', 2)
+        query ? "#{path}?#{filter_query(query, filters)}" : value
       end
 
       def self.filter_query(query, filters)
-        query.split(/([&;])/).map do |pair|
-          raw_name, separator, _value = pair.partition('=')
-          next pair if separator.empty?
-          name = begin
-            utf8(::Rack::Utils.unescape(raw_name))
-          rescue ArgumentError
-            raw_name
+        query.split('&', -1).map do |pairs|
+          # Rack 3 reads ";" as part of a value, older ones as a separator, so all that follows a filtered name is hidden.
+          shown = []
+          pairs.split(';', -1).each do |pair|
+            raw_name, separator, _value = pair.partition('=')
+            filtered = !separator.empty? && filtered_name?(raw_name, filters)
+            shown << (filtered ? "#{raw_name}=#{FILTERED}" : pair)
+            break if filtered
           end
-          filtered = name.scan(/[^\[\]]+/).any? { |part| filtered_key?(part, filters) }
-          filtered ? "#{raw_name}=#{FILTERED}" : pair
-        end.join
+          shown.join(';')
+        end.join('&')
+      end
+
+      # Whether any part of an escaped, maybe nested, name (user[password]) is filtered.
+      def self.filtered_name?(raw_name, filters)
+        name = begin
+          utf8(::Rack::Utils.unescape(raw_name))
+        rescue ArgumentError
+          raw_name
+        end
+        name.scan(/[^\[\]]+/).any? { |part| filtered_key?(part, filters) }
       end
 
       # A UTF-8 copy with invalid bytes replaced, so reports never fail on request data.

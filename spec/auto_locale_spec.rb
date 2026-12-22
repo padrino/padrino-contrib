@@ -118,6 +118,37 @@ describe Padrino::Contrib::AutoLocale do
         expect(bodies).to eq [ 'login', 'login 3', 'home', 'home', 'page about', 'page admin-tips' ]
       end
 
+      it 'leaves the filters and conditions of localized routes out' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/login' ]
+          controllers(:home) do
+            before { headers 'X-Before' => '1' }
+            after { headers 'X-After' => '1' }
+            get(:index, :map => '/') { 'home' }
+            get('/(:lang)?') { 'lang' }
+          end
+          get('/login') { 'login' }
+        }
+        get '/login'
+        expect([ last_response.body, last_response.headers.keys & %w[X-Before X-After x-before x-after] ]).to eq [ 'login', [] ]
+        expect(get('/en').headers['X-Before']).to eq '1'
+      end
+
+      it 'excludes a path that serves several formats' do
+        mock_app {
+          register Padrino::Contrib::AutoLocale
+          set :locales, [ :es, :en ]
+          set :locale_exclusive_paths, [ '/admin', /\A\/api\z/ ]
+          get('/') { 'home' }
+          get('/admin', :provides => [ :html, :js ]) { "admin #{content_type}" }
+          get('/api', :provides => [ :json ]) { "api #{content_type}" }
+        }
+        expect(%w[/admin /admin.js /api.json].map { |path| get(path).body }).to eq [ 'admin html', 'admin js', 'api json' ]
+        expect(get('/en/admin')).to be_not_found
+      end
+
       it 'returns 404 for an excluded path without a route' do
         get '/admin'
         expect(last_response).to be_not_found

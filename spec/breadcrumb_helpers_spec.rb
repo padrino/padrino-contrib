@@ -4,7 +4,7 @@ describe "BreadcrumbHelpers" do
   include Padrino::Helpers::OutputHelpers
   include Padrino::Helpers::TagHelpers
   include Padrino::Helpers::AssetTagHelpers
-  include Padrino::Contrib::Helpers::Breadcrumbs::Helpers
+  include Padrino::Contrib::Helpers::Breadcrumbs
 
   let(:breadcrumb){ Padrino::Contrib::Helpers::Breadcrumb.new }
   after(:each) { breadcrumb.reset! }
@@ -59,6 +59,18 @@ describe "BreadcrumbHelpers" do
         expect(last_response.body).to have_selector(:ul, :class => "breadcrumb")
       end
     end
+  end
+
+  it "should not hide an app's own Helpers module" do
+    stub_const('Helpers', Module.new { def hi; 'hi'; end })
+    mock_app do
+      register Padrino::Helpers
+      helpers Padrino::Contrib::Helpers::Breadcrumbs
+      helpers const_get(:Helpers)
+      get('/') { hi }
+    end
+    get '/'
+    expect(last_response.body).to eq 'hi'
   end
 
   describe "for #add method" do

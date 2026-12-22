@@ -16,7 +16,10 @@ older Padrino, stay on 0.2.0.
   `apikey` and `crypt`. A list of your own that names a short word may hide more than before; use
   a Regexp such as `/\Apin\z/i` to match a whole key.
 * A path in `locale_exclusive_paths` excludes that path itself, not only the paths below it: with
-  `['/admin']`, `/admin` is served without a locale, and `/en/admin` no longer is.
+  `['/admin']`, `/admin` is served without a locale, and `/en/admin` no longer is. A localized
+  route no longer answers below it either: `/admin/posts` used to reach the route for `/posts`.
+* Set `locales` and `locale_exclusive_paths` before you define routes: a localized route answers
+  only the locales the app has at that point.
 * AutoLocale builds its redirects with Padrino's `url`. If the web server or `config.ru` runs the
   app under a sub-path, set `RACK_BASE_URI` to that path, or the redirect from `/` and
   `switch_to_lang` leave it out.
@@ -24,7 +27,7 @@ older Padrino, stay on 0.2.0.
 ### Breadcrumbs
 
 * Captions are escaped (@basex, #35).
-* The helpers load what they need when you `register` them (reported by @Signum, fixed by
+* `register` adds the helpers to the app's views (reported by @Signum, fixed by
   @dariocravero, #28).
 * They no longer need ActiveSupport.
 

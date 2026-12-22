@@ -166,6 +166,17 @@ describe Padrino::Contrib::ExceptionNotifier do
       expect(last_email.body.to_s).not_to include 'uri_value'
     end
 
+    it 'filters query values wherever the env holds a URL or a query string' do
+      get '/boom?password=abc;hunter2;x=1&ok=visible', {},
+          'HTTP_REFERER' => 'http://example.org/?token=hunter2',
+          'HTTP_X_FORWARDED_PATH' => '/boom?token=hunter2',
+          'REDIRECT_QUERY_STRING' => 'token=hunter2',
+          'REDIRECT_HTTP_AUTHORIZATION' => 'Basic hunter2'
+      expect(last_email.body.to_s).to include 'QUERY_STRING: password=[FILTERED]&ok=visible'
+      expect(last_email.body.to_s).to include 'HTTP_REFERER: http://example.org/?token=[FILTERED]'
+      expect(last_email.body.to_s).not_to include 'hunter2'
+    end
+
     it 'filters common variants of the default words' do
       get '/boom', { :passwd => 'passwd_value', :api_key => 'api_key_value', :access_key => 'access_key_value',
                      :apikey => 'apikey_value', :encrypted_data => 'crypt_value', :name => 'joe' },
