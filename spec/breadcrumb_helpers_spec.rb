@@ -31,6 +31,7 @@ describe "BreadcrumbHelpers" do
     end
 
     it 'should work without a top-level ::SafeBuffer constant' do
+      skip 'Padrino before 0.19 has only the top-level constant with ActiveSupport' unless Padrino.const_defined?(:SafeBuffer, false)
       hide_const('::SafeBuffer')
       breadcrumb.add "foo", "/foo", "Foo Link"
       breadcrumb.add "bar", "/bar", "Bar Link"
