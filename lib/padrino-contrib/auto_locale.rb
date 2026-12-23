@@ -83,9 +83,7 @@ module Padrino
         end
 
         def self.padrino_route_added(route, verb, path, args, options, block)
-          ##
-          # TODO: Regex original_path needs to be served as well.
-          #
+          # A Regexp can't be given a prefix safely: its pattern has to match the locale itself.
           return unless route.original_path.is_a?(String)
           app = block.binding.eval('settings')
           return if AutoLocale.excluded_path?(route.original_path, app.locale_exclusive_paths)

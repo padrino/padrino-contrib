@@ -44,6 +44,12 @@ The exception notifier hides any param or env key that contains one of the words
 list. The exception message and the path are reported as they are, so keep secrets out of
 both: `/reset?token=...` is filtered, `/reset/:token` is not.
 
+`Padrino::Contrib::AutoLocale` puts the locale in front of routes given as a String. It
+can't do that for a Regexp route such as `get %r{\A/articles/(\d+)\z}`, which answers 404
+with and without a locale. Match the locale in the pattern
+(`get %r{\A/(?:en|de)/articles/(\d+)\z}`), or, for a route without a locale, list its path
+in `locale_exclusive_paths`.
+
 ## Removed modules
 
 These modules depended on software that is no longer maintained, or duplicated
