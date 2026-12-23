@@ -46,9 +46,9 @@ both: `/reset?token=...` is filtered, `/reset/:token` is not.
 
 `Padrino::Contrib::AutoLocale` puts the locale in front of routes given as a String. It
 can't do that for a Regexp route such as `get %r{\A/articles/(\d+)\z}`, which answers 404
-with and without a locale. Match the locale in the pattern
-(`get %r{\A/(?:en|de)/articles/(\d+)\z}`), or, for a route without a locale, list its path
-in `locale_exclusive_paths`.
+with and without a locale. Match the locale in the pattern, with named groups
+(`get %r{\A/(?<lang>en|de)/articles/(?<id>\d+)\z}`), and read the values from `params`
+(`params[:id]`). Or, for a route without a locale, list its path in `locale_exclusive_paths`.
 
 ## Removed modules
 
